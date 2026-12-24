@@ -1,0 +1,60 @@
+name: Build X-WRT for CR6609 with Argon
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Build Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y install build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses5-dev libssl-dev python3-distutils rsync unzip zlib1g-dev file wget
+
+      - name: Clone X-WRT Source
+        run: |
+          git clone https://github.com/x-wrt/x-wrt.git openwrt
+          cd openwrt
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Add Argon Theme
+        run: |
+          cd openwrt
+          rm -rf feeds/luci/themes/luci-theme-argon
+          git clone -b master https://github.com/jerrykuku/luci-theme-argon.git package/luci-theme-argon
+          git clone -b master https://github.com/jerrykuku/luci-app-argon-config.git package/luci-app-argon-config
+
+      - name: Configure Target (CR6609) & Packages
+        run: |
+          cd openwrt
+          cat << 'EOF' > .config
+          CONFIG_TARGET_ramips=y
+          CONFIG_TARGET_ramips_mt7621=y
+          CONFIG_TARGET_ramips_mt7621_DEVICE_xiaomi_mi-router-cr6609=y
+          CONFIG_PACKAGE_luci-theme-argon=y
+          CONFIG_PACKAGE_luci-app-argon-config=y
+          EOF
+          make defconfig
+
+      - name: Download Packages
+        run: |
+          cd openwrt
+          make download -j8
+
+      - name: Compile Firmware
+        run: |
+          cd openwrt
+          make -j$(nproc)
+
+      - name: Upload Firmware
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: X-WRT-CR6609-${{ github.run_number }}
+          name: X-WRT CR6609 (Build ${{ github.run_number }})
+          files: openwrt/bin/targets/ramips/mt7621/*cr6609*
