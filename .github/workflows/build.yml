@@ -33,11 +33,17 @@ jobs:
       - name: Configure Target (CR6609) & Packages
         run: |
           cd openwrt
-          cp -f config/ramips-mt7621.config .config
-          sed -i 's/CONFIG_TARGET_DEVICE_ramips_mt7621_DEVICE_.*=y/# &/' .config
-          echo "CONFIG_TARGET_DEVICE_ramips_mt7621_DEVICE_xiaomi_mi-router-cr6609=y" >> .config
-          echo "CONFIG_PACKAGE_luci-theme-argon=y" >> .config
-          echo "CONFIG_PACKAGE_luci-app-argon-config=y" >> .config
+          cat << 'EOF' > .config
+          CONFIG_TARGET_ramips=y
+          CONFIG_TARGET_ramips_mt7621=y
+          CONFIG_TARGET_ramips_mt7621_DEVICE_xiaomi_mi-router-cr6609=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_PACKAGE_luci-ssl=y
+          CONFIG_PACKAGE_uhttpd=y
+          CONFIG_PACKAGE_x-wrt-default-settings=y
+          CONFIG_PACKAGE_luci-theme-argon=y
+          CONFIG_PACKAGE_luci-app-argon-config=y
+          EOF
           make defconfig
 
       - name: Download Packages
